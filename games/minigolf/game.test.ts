@@ -7,9 +7,9 @@ import {
   FIELD_H,
   FIELD_W,
   HOLES_PER_ROUND,
+  MAX_STROKES_PER_HOLE,
   MIN_POWER,
   MinigolfActionSchema,
-  OVER_PAR,
   STRAY_ANGLE,
   STRAY_POWER,
   TUNNEL_R,
@@ -417,8 +417,8 @@ describe("the course", () => {
     30_000,
   );
 
-  test("has holes of every par from three to six", () => {
-    expect(new Set(COURSE.map(({ par }) => par))).toEqual(new Set([3, 4, 5, 6]));
+  test("keeps every hole at par five or lower", () => {
+    expect(Math.max(...COURSE.map(({ par }) => par))).toBe(5);
   });
 
   test("mirroring swaps left and right, and nothing else", () => {
@@ -436,7 +436,7 @@ describe("the course", () => {
 });
 
 describe("the day's round", () => {
-  test("is six different holes of the course, the same for the same seed", () => {
+  test("is four different holes of the course, the same for the same seed", () => {
     for (let seed = 0; seed < 100; seed++) {
       const course = layOut(seed);
       expect(course).toHaveLength(HOLES_PER_ROUND);
@@ -697,11 +697,11 @@ describe("playing a hole", () => {
   });
 
   test.each([3, 4, 5, 6])(
-    `picks the ball up ${OVER_PAR} over a par of %i, and the hole scores one more`,
+    `picks the ball up after ${MAX_STROKES_PER_HOLE} strokes on a par of %i, and the hole scores one more`,
     (par) => {
       const hole = plainHole({ par });
-      expect(limitOf(hole)).toBe(par + OVER_PAR);
-      expect(capOf(hole)).toBe(par + OVER_PAR + 1);
+      expect(limitOf(hole)).toBe(MAX_STROKES_PER_HOLE);
+      expect(capOf(hole)).toBe(MAX_STROKES_PER_HOLE + 1);
       let state = stateWith([hole, hole]);
       for (let stroke = 1; stroke < limitOf(hole); stroke++) {
         state = shoot(state, 90, MIN_POWER);
@@ -865,18 +865,18 @@ describe("scoring", () => {
     expect(total(state)).toBe(HOLES_PER_ROUND);
     expect(score(state)).toEqual({
       value: HOLES_PER_ROUND,
-      detail: { key: "chart.under", values: { count: HOLES_PER_ROUND, cards: "1 1 1 1 1 1" } },
+      detail: { key: "chart.under", values: { count: HOLES_PER_ROUND, cards: "1 1 1 1" } },
     });
 
     const level = { ...state, cards: state.cards.map(() => 2) };
     expect(score(level)).toEqual({
       value: 2 * HOLES_PER_ROUND,
-      detail: { key: "chart.even", values: { cards: "2 2 2 2 2 2" } },
+      detail: { key: "chart.even", values: { cards: "2 2 2 2" } },
     });
-    const over = { ...state, cards: [3, 2, 2, 2, 2, 4] };
+    const over = { ...state, cards: [3, 2, 2, 4] };
     expect(score(over).detail).toEqual({
       key: "chart.over",
-      values: { count: 3, cards: "3 2 2 2 2 4" },
+      values: { count: 3, cards: "3 2 2 4" },
     });
   });
 

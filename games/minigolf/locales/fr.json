@@ -26,6 +26,7 @@
   "aim": "Visée",
   "power": "Puissance",
   "shoot": "Frapper",
+  "skipAnimation": "Passer l’animation",
   "nudge": {
     "anticlockwise": "Tourner la visée dans le sens antihoraire",
     "clockwise": "Tourner la visée dans le sens horaire",

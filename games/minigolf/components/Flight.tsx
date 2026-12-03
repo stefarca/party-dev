@@ -7,6 +7,7 @@ import { Ball } from "./Ball";
 
 // How many of the path's samples the rolling ball's trail reaches back.
 const TRAIL = 10;
+const MAX_PLAYBACK_MS = 1400;
 
 // The ball rolling along `path`, played back in real time, with a trail
 // fading out behind it. Calls `onDone` once it has reached the end,
@@ -34,11 +35,12 @@ export function Flight({
       done.current();
       return;
     }
+    const duration = Math.min(last * SAMPLE_MS, MAX_PLAYBACK_MS);
     let start: number | null = null;
     let handle = 0;
     const frame = (time: number) => {
       start ??= time;
-      const next = Math.min((time - start) / SAMPLE_MS, last);
+      const next = Math.min(((time - start) / duration) * last, last);
       setAlong(next);
       if (next >= last) done.current();
       else handle = frameClock.requestAnimationFrame(frame);

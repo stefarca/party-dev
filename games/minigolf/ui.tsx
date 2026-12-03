@@ -237,6 +237,15 @@ export default function MinigolfUi({ view, status, send, rival }: DailyUiProps) 
           onShoot={shoot}
           onLanded={landed}
         />
+        {flying && (
+          <button
+            type="button"
+            onClick={landed}
+            className="absolute top-3 right-3 rounded-full bg-[var(--surface-raised)] px-3 py-2 text-sm font-bold text-[var(--text-primary)] shadow-[var(--shadow-2)]"
+          >
+            {t("skipAnimation")}
+          </button>
+        )}
         {bannerShot && (
           <Outcome
             text={outcomeText(bannerShot)}

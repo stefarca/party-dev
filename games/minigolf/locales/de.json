@@ -26,6 +26,7 @@
   "aim": "Richtung",
   "power": "Kraft",
   "shoot": "Schlagen",
+  "skipAnimation": "Animation überspringen",
   "nudge": {
     "anticlockwise": "Richtung gegen den Uhrzeigersinn drehen",
     "clockwise": "Richtung im Uhrzeigersinn drehen",
