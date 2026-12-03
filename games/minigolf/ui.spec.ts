@@ -19,7 +19,7 @@ async function startRun(player: Player) {
 }
 
 function course(player: Player) {
-  return player.page.getByRole("img", { name: /^Hole \d of 6, par \d\./ });
+  return player.page.getByRole("img", { name: /^Hole \d of 4, par \d\./ });
 }
 
 function shoot(player: Player) {
@@ -38,12 +38,6 @@ function stat(player: Player, name: string) {
   return player.page.getByRole("definition").filter({ hasText: new RegExp(`^${name}`) });
 }
 
-// The round's par, from the scorecard's Par row, whose last cell is its total.
-async function roundPar(player: Player): Promise<number> {
-  const row = await player.page.getByRole("row", { name: /^Par/ }).innerText();
-  return Number(row.trim().split(/\s+/).at(-1));
-}
-
 // Plays a shot at `percent` power, aimed wherever the sliders say, and waits
 // for it to count as the hole's `strokes`th.
 async function putt(player: Player, percent: number, strokes: number) {
@@ -58,7 +52,7 @@ test("everyone plays the same round today", async ({ newPlayer }) => {
   await startRun(bob);
 
   const tee = await course(ada).getAttribute("aria-label");
-  expect(tee).toMatch(/^Hole 1 of 6, par \d\. The cup is [\d.]+ m away, at \d+°\./);
+  expect(tee).toMatch(/^Hole 1 of 4, par \d\. The cup is [\d.]+ m away, at \d+°\./);
   await expect(course(bob)).toHaveAttribute("aria-label", tee!);
   await expect(bob.page.getByRole("row", { name: /^Par/ })).toHaveText(
     (await ada.page.getByRole("row", { name: /^Par/ }).textContent())!,
@@ -78,7 +72,7 @@ test("a shot is pulled back on the course, or set on the sliders", async ({ newP
   await startRun(ada);
   const { page } = ada;
   await expect(page.getByText(/^Drag back from anywhere on the course/)).toBeVisible();
-  await expect(stat(ada, "Hole")).toHaveText(/Hole\s*1\/6$/);
+  await expect(stat(ada, "Hole")).toHaveText(/Hole\s*1\/4$/);
   await expect(stat(ada, "Strokes")).toHaveText(/Strokes\s*0$/);
 
   // Pulling straight down aims straight up, as hard as it was pulled.
@@ -132,25 +126,31 @@ test("a shot is pulled back on the course, or set on the sliders", async ({ newP
   await expect(aim(ada)).toHaveAttribute("aria-valuetext", compass(next - 1));
 });
 
-test("three over par picks the ball up, and six holes end the round", async ({ newPlayer }) => {
+test("a rolling shot can be skipped", async ({ newPlayer }) => {
+  const ada = await newPlayer("Skip shot", { reducedMotion: "no-preference" });
+  await startRun(ada);
+  await power(ada).fill("100");
+  await shoot(ada).click();
+  const skip = ada.page.getByRole("button", { name: "Skip animation" });
+  await expect(skip).toBeVisible();
+  await skip.click();
+  await expect(skip).toHaveCount(0);
+});
+
+test("five strokes picks the ball up, and four holes end the round", async ({ newPlayer }) => {
   test.slow();
   const ada = await newPlayer("Ada", STILL);
   await startRun(ada);
   const { page } = ada;
-  const par = await roundPar(ada);
-
-  for (let hole = 1; hole <= 6; hole++) {
-    await expect(stat(ada, "Hole")).toHaveText(new RegExp(`Hole\\s*${hole}/6$`));
-    const holePar = Number((await stat(ada, "Par").innerText()).replace(/\D/g, ""));
+  for (let hole = 1; hole <= 4; hole++) {
+    await expect(stat(ada, "Hole")).toHaveText(new RegExp(`Hole\\s*${hole}/4$`));
     // The softest putt the slider has: a few of them never reach anything.
-    for (let stroke = 1; stroke <= holePar + 3; stroke++) await putt(ada, 1, stroke);
+    for (let stroke = 1; stroke <= 5; stroke++) await putt(ada, 1, stroke);
     await expect(
-      page
-        .getByText(`Picked up after ${holePar + 3} strokes: this hole scores ${holePar + 4}.`)
-        .first(),
+      page.getByText("Picked up after 5 strokes: this hole scores 6.").first(),
     ).toBeVisible();
     await expect(shoot(ada)).toBeDisabled();
-    if (hole < 6) {
+    if (hole < 4) {
       // Next floats over the course, and takes the keyboard without moving
       // the page away from it.
       const next = page.getByRole("button", { name: "Next hole" });
@@ -169,8 +169,8 @@ test("three over par picks the ball up, and six holes end the round", async ({ n
   }
 
   await expect(page.getByRole("heading", { name: "Today's run is over" })).toBeVisible();
-  await expect(page.getByText(`You scored ${par + 24}.`)).toBeVisible();
-  await expect(page.getByRole("row", { name: /^Score/ })).toHaveText(new RegExp(`${par + 24}$`));
+  await expect(page.getByText("You scored 24.")).toBeVisible();
+  await expect(page.getByRole("row", { name: /^Score/ })).toHaveText(/24$/);
   await expect(page.getByRole("button", { name: "Next hole" })).toHaveCount(0);
   await expect(shoot(ada)).toBeDisabled();
 });
@@ -182,9 +182,8 @@ test("a run that is over takes no more shots", async ({ newPlayer }) => {
   await ada.page.getByRole("alertdialog").getByRole("button", { name: "End run" }).click();
   await expect(ada.page.getByText("This run is over.")).toBeVisible();
 
-  // Every hole it never played counts four over its par.
-  const par = await roundPar(ada);
-  await expect(ada.page.getByText(`You scored ${par + 24}.`)).toBeVisible();
+  // Every hole it never played scores six.
+  await expect(ada.page.getByText("You scored 24.")).toBeVisible();
   await expect(shoot(ada)).toBeDisabled();
   await expect(aim(ada)).toBeDisabled();
   await expect(power(ada)).toBeDisabled();

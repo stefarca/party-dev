@@ -26,6 +26,7 @@
   "aim": "Aim",
   "power": "Power",
   "shoot": "Shoot",
+  "skipAnimation": "Skip animation",
   "nudge": {
     "anticlockwise": "Turn the aim anticlockwise",
     "clockwise": "Turn the aim clockwise",

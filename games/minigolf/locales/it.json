@@ -26,6 +26,7 @@
   "aim": "Mira",
   "power": "Forza",
   "shoot": "Tira",
+  "skipAnimation": "Salta animazione",
   "nudge": {
     "anticlockwise": "Ruota la mira in senso antiorario",
     "clockwise": "Ruota la mira in senso orario",

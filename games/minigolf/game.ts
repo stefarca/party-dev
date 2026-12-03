@@ -3,7 +3,7 @@ import { z } from "zod";
 import { nextInt, nextUint32, shuffle } from "../../shared/prng";
 import type { ActionDescription, DailyGameModule, DailyScore } from "../../shared/game";
 
-// Mini golf, as a daily game: a round of six holes, drawn from the course
+// Mini golf, as a daily game: a round of four holes, drawn from the course
 // below for the day and the same for every player. A shot is a direction and
 // a power; the ball rolls, bounces off walls, slows in sand, slides on ice,
 // is pulled down slopes, is kicked away by springs, drops into a tunnel and
@@ -11,11 +11,11 @@ import type { ActionDescription, DailyGameModule, DailyScore } from "../../share
 // enough. A ball that rolls into water costs a penalty stroke and goes back
 // to where it was hit from.
 //
-// A hole allows three strokes over its par, penalties included: a ball still
-// out after that is picked up, and the hole scores four over par. The chart
-// ranks rounds by their total, fewest first. A round ended early, by its
-// player or by midnight, scores four over par for every hole it did not
-// finish, so it still ranks, behind any round that played those holes out.
+// A hole allows five strokes, penalties included: a ball still out after
+// that is picked up, and the hole scores six. The chart ranks rounds by their
+// total, fewest first. A round ended early, by its player or by midnight,
+// scores six for every hole it did not finish, so it still ranks behind any
+// round that played those holes out.
 //
 // The server alone rolls the ball. Floating-point trigonometry is not
 // promised to give the same bits in every JavaScript engine, so a page that
@@ -36,10 +36,8 @@ import type { ActionDescription, DailyGameModule, DailyScore } from "../../share
 export const FIELD_W = 100;
 export const FIELD_H = 130;
 
-export const HOLES_PER_ROUND = 6;
-// Strokes over par a hole allows, penalties included, before the ball is
-// picked up.
-export const OVER_PAR = 3;
+export const HOLES_PER_ROUND = 4;
+export const MAX_STROKES_PER_HOLE = 5;
 export const WATER_PENALTY = 1;
 
 export const BALL_R = 1.6;
@@ -165,7 +163,7 @@ function spring(x: number, y: number, r: number): Spring {
   return { at: [x, y], r };
 }
 
-// The course. A round plays six of these, each one either as drawn or
+// The course. A round plays four of these, each one either as drawn or
 // mirrored left to right. Every one of them can be played in par, and none
 // in one: the tests hold a way to play each in par, and look for a hole in
 // one from every tee.
@@ -230,7 +228,7 @@ export const COURSE: readonly Hole[] = [
   }),
   // Switchbacks: up, over, down, under and up again.
   hole({
-    par: 5,
+    par: 4,
     edge: rect(8, 8, 92, 122),
     blocks: [rect(34, 30, 40, 122), rect(60, 8, 66, 100)],
     tee: [21, 112],
@@ -238,7 +236,7 @@ export const COURSE: readonly Hole[] = [
   }),
   // Four lanes stacked up the course, each turning back on the last.
   hole({
-    par: 5,
+    par: 4,
     edge: rect(8, 8, 92, 122),
     blocks: [rect(8, 34, 72, 40), rect(28, 62, 92, 68), rect(8, 90, 72, 96)],
     tee: [20, 110],
@@ -246,7 +244,7 @@ export const COURSE: readonly Hole[] = [
   }),
   // Switchbacks again, with a bunker on the top bend and a tunnel to cut a lane.
   hole({
-    par: 5,
+    par: 4,
     edge: rect(8, 8, 92, 122),
     blocks: [rect(34, 26, 40, 122), rect(60, 8, 66, 104)],
     sand: [rect(40, 8, 60, 22)],
@@ -256,7 +254,7 @@ export const COURSE: readonly Hole[] = [
   }),
   // A spiral: round the outside, in at the corner, and back round the inside.
   hole({
-    par: 5,
+    par: 4,
     edge: rect(8, 8, 92, 122),
     blocks: [
       rect(24, 24, 76, 30),
@@ -299,7 +297,7 @@ export const COURSE: readonly Hole[] = [
   }),
   // The grand tour: five lanes, a pond on the way, and a tunnel to skip one.
   hole({
-    par: 5,
+    par: 4,
     edge: rect(6, 6, 94, 124),
     blocks: [rect(6, 27, 78, 32), rect(22, 51, 94, 56), rect(6, 75, 78, 80), rect(22, 99, 94, 104)],
     water: [rect(36, 56, 52, 64)],
@@ -331,7 +329,7 @@ export const COURSE: readonly Hole[] = [
   }),
   // A rink: ice from wall to wall, springs on it, and the cup behind a wall.
   hole({
-    par: 5,
+    par: 4,
     edge: rect(16, 8, 84, 122),
     ice: [rect(16, 50, 84, 122)],
     springs: [spring(36, 100, 5), spring(64, 82, 5), spring(36, 64, 5)],
@@ -367,7 +365,7 @@ export const COURSE: readonly Hole[] = [
   }),
   // A valley with a pond in its channel: both banks roll the ball down into it.
   hole({
-    par: 5,
+    par: 4,
     edge: rect(8, 8, 92, 122),
     slopes: [
       { area: rect(8, 30, 44, 100), fall: RIGHT },
@@ -381,7 +379,7 @@ export const COURSE: readonly Hole[] = [
   }),
   // Three rooms, joined by doors at opposite ends, and a spring in the middle one.
   hole({
-    par: 5,
+    par: 4,
     edge: rect(8, 8, 92, 122),
     blocks: [rect(8, 44, 70, 50), rect(82, 44, 92, 50), rect(8, 84, 18, 90), rect(30, 84, 92, 90)],
     springs: [spring(50, 66, 6)],
@@ -408,7 +406,7 @@ export const COURSE: readonly Hole[] = [
   }),
   // Four lanes up and down, the third of them iced over.
   hole({
-    par: 6,
+    par: 5,
     edge: rect(6, 8, 94, 122),
     blocks: [rect(24, 30, 30, 122), rect(48, 8, 54, 100), rect(72, 30, 78, 122)],
     ice: [rect(54, 30, 72, 100)],
@@ -455,7 +453,7 @@ export function mirror(hole: Hole): Hole {
   };
 }
 
-// The day's round, from its seed: six holes of the course in an order, each
+// The day's round, from its seed: four holes of the course in an order, each
 // one mirrored or not.
 export function layOut(seed: number): Hole[] {
   const [order, afterOrder] = shuffle(
@@ -727,10 +725,10 @@ export const MinigolfActionSchema: z.ZodType<MinigolfAction> = z.object({
   power: z.number().min(MIN_POWER).max(1),
 });
 
-// How many strokes `hole` allows, and what it scores when the ball is picked
+// How many strokes a hole allows, and what it scores when the ball is picked
 // up or the round ends before it is played out.
-export const limitOf = (hole: Hole) => hole.par + OVER_PAR;
-export const capOf = (hole: Hole) => hole.par + OVER_PAR + 1;
+export const limitOf = (_hole: Hole) => MAX_STROKES_PER_HOLE;
+export const capOf = (_hole: Hole) => MAX_STROKES_PER_HOLE + 1;
 
 export function isOver(state: MinigolfState): boolean {
   return state.hole >= state.course.length;
